@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consulta de notas — Orientación Escolar y Familiar</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background: #f0f4f8; min-height: 100vh; color: #1a1a2e; }
+
+  /* Hero header */
+  .hero { background: linear-gradient(135deg, #001f3f 0%, #003d6b 50%, #005a9c 100%); color: white; padding: 40px 20px 32px; text-align: center; }
+  .hero h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 6px; }
+  .hero p { font-size: 1em; color: rgba(255,255,255,0.82); font-style: italic; }
+
+  .wrap { max-width: 580px; margin: 0 auto; padding: 28px 16px 48px; }
+
+  /* Search card */
+  .card { background: white; border-radius: 16px; padding: 24px; margin-bottom: 20px; border-left: 5px solid #003d6b; box-shadow: 0 2px 12px rgba(0,0,0,.07); }
+  .hint-box { background: #e8f0fb; border: 1px solid #b3cef5; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px; color: #003d6b; line-height: 1.5; }
+  .hint-box strong { display: block; margin-bottom: 6px; }
+  .hint-examples { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+  .hint-ex { background: white; border: 1px solid #b3cef5; border-radius: 6px; padding: 4px 10px; font-size: 12px; color: #003d6b; }
+  .hint-ex span { color: #a0b4cc; text-decoration: line-through; margin-right: 4px; }
+  label { display: block; font-size: 13px; color: #003d6b; margin-bottom: 8px; font-weight: 600; }
+  .search-row { display: flex; gap: 8px; }
+  input[type="text"] { flex: 1; height: 42px; border: 1.5px solid #b3cef5; border-radius: 8px; padding: 0 12px; font-size: 14px; outline: none; color: #001f3f; transition: border-color .15s; }
+  input[type="text"]:focus { border-color: #003d6b; box-shadow: 0 0 0 3px rgba(0,61,107,.12); }
+  .search-btn { height: 42px; padding: 0 18px; border: none; border-radius: 8px; background: linear-gradient(135deg, #003d6b, #005a9c); color: white; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: opacity .15s; }
+  .search-btn:hover { opacity: .88; }
+  .error-msg { font-size: 13px; color: #c62828; margin-top: 10px; display: none; align-items: center; gap: 5px; }
+
+  /* Result */
+  .result { display: none; }
+  .divider { border: none; border-top: 1px solid #e8edf3; margin: 1rem 0; }
+  .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: #7090b0; margin-bottom: 10px; font-weight: 700; }
+  .student-header { display: flex; align-items: center; gap: 14px; margin-bottom: 1rem; }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #003d6b, #005a9c); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0; }
+  .student-name { font-size: 15px; font-weight: 700; color: #001f3f; }
+  .student-id-text { font-size: 12px; color: #7090b0; margin-top: 2px; }
+
+  /* Score components */
+  .comp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 1rem; }
+  .comp-card { border-radius: 10px; padding: 12px 14px; border-left: 4px solid; }
+  .comp-card.tut   { background: #fff3e0; border-color: #e65100; }
+  .comp-card.act   { background: #e3f0ff; border-color: #1565c0; }
+  .comp-card.grp   { background: #f3e5f5; border-color: #6a1b9a; }
+  .comp-card.port  { background: #e8f5e9; border-color: #2e7d32; }
+  .comp-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+  .comp-card.tut .comp-label   { color: #e65100; }
+  .comp-card.act .comp-label   { color: #1565c0; }
+  .comp-card.grp .comp-label   { color: #6a1b9a; }
+  .comp-card.port .comp-label  { color: #2e7d32; }
+  .comp-row { display: flex; justify-content: space-between; align-items: baseline; }
+  .comp-raw { font-size: 22px; font-weight: 700; }
+  .comp-card.tut .comp-raw  { color: #e65100; }
+  .comp-card.act .comp-raw  { color: #1565c0; }
+  .comp-card.grp .comp-raw  { color: #6a1b9a; }
+  .comp-card.port .comp-raw { color: #2e7d32; }
+  .comp-weighted { font-size: 12px; color: #999; }
+  .comp-pct { font-size: 10px; color: #bbb; margin-top: 2px; }
+  .min-warn { font-size: 10px; color: #c62828; margin-top: 4px; font-weight: 600; }
+
+  /* Total */
+  .total-card { background: linear-gradient(135deg, #003d6b, #005a9c); border-radius: 12px; padding: 1.1rem 1.4rem; display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; color: white; }
+  .total-card.fail { background: linear-gradient(135deg, #b71c1c, #c62828); }
+  .total-label { font-size: 13px; font-weight: 600; opacity: .9; }
+  .total-val { font-size: 36px; font-weight: 700; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-top: 6px; }
+  .badge-ok   { background: rgba(255,255,255,.25); color: white; }
+  .badge-warn { background: rgba(255,255,255,.2);  color: white; }
+
+  /* Observations */
+  .obs-box { background: #fff3e0; border-left: 5px solid #e65100; border-radius: 0 10px 10px 0; padding: 12px 14px; font-size: 13px; color: #5d2800; margin-bottom: 10px; display: none; line-height: 1.6; }
+  .obs-box strong { display: block; margin-bottom: 6px; color: #b71c1c; }
+  .obs-box ul { padding-left: 1.2rem; }
+  .obs-box li { margin-bottom: 4px; }
+
+  /* Evaluation guide */
+  .guide { margin-top: 8px; }
+  .guide-header { color: #003d6b; font-size: 1rem; font-weight: 700; margin-bottom: 1rem; padding-bottom: 10px; border-bottom: 2px solid #003d6b; }
+  .guide-item { display: flex; align-items: stretch; border: 1px solid #dde3ea; border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+  .guide-badge { padding: 14px 12px; min-width: 76px; display: flex; flex-direction: column; justify-content: center; text-align: center; flex-shrink: 0; }
+  .guide-badge .pct { font-size: 1.5em; font-weight: 700; }
+  .guide-badge .lbl { font-size: 0.62em; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-top: 2px; }
+  .guide-item.g1 { border-left: 6px solid #2e7d32; } .guide-item.g1 .guide-badge { background: #e8f5e9; } .guide-item.g1 .pct, .guide-item.g1 .lbl { color: #2e7d32; }
+  .guide-item.g2 { border-left: 6px solid #6a1b9a; } .guide-item.g2 .guide-badge { background: #f3e5f5; } .guide-item.g2 .pct, .guide-item.g2 .lbl { color: #6a1b9a; }
+  .guide-item.g3 { border-left: 6px solid #1565c0; } .guide-item.g3 .guide-badge { background: #e3f0ff; } .guide-item.g3 .pct, .guide-item.g3 .lbl { color: #1565c0; }
+  .guide-item.g4 { border-left: 6px solid #e65100; } .guide-item.g4 .guide-badge { background: #fff3e0; } .guide-item.g4 .pct, .guide-item.g4 .lbl { color: #e65100; }
+  .guide-body { padding: 12px 14px; flex-grow: 1; }
+  .guide-body h4 { font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+  .guide-item.g1 .guide-body h4 { color: #2e7d32; }
+  .guide-item.g2 .guide-body h4 { color: #6a1b9a; }
+  .guide-item.g3 .guide-body h4 { color: #1565c0; }
+  .guide-item.g4 .guide-body h4 { color: #e65100; }
+  .guide-body ul { padding-left: 1.1rem; font-size: 12px; color: #444; line-height: 1.6; }
+  .req-note { background: #e8f0fb; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #003d6b; margin-top: 10px; line-height: 1.6; }
+  .req-note strong { display: block; margin-bottom: 3px; }
+
+  .footer-note { text-align: center; font-size: 12px; color: #7090b0; font-style: italic; margin-top: 1.5rem; }
+  button.reset-btn { background: none; border: none; color: #7090b0; font-size: 13px; cursor: pointer; margin-top: 1rem; padding: 0; display: flex; align-items: center; gap: 5px; text-decoration: underline; }
+  .star-box { background: linear-gradient(135deg, #fff8e1, #fffde7); border: 1.5px solid #f9a825; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; display: none; }
+  .star-box .star-title { font-size: 15px; font-weight: 700; color: #e65100; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .star-box p { font-size: 13px; color: #5d3a00; line-height: 1.6; margin: 0; }
+  .why-box { background: #f0f4f8; border-left: 5px solid #003d6b; border-radius: 0 12px 12px 0; padding: 14px 16px; margin-bottom: 10px; display: none; }
+  .why-box .why-title { font-size: 13px; font-weight: 700; color: #003d6b; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .why-box ul { padding-left: 1.2rem; font-size: 13px; color: #1a2a3a; line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>✨ Orientación Escolar y Familiar</h1>
+  <p>Mención: Psicología Educativa — Consulta de notas</p>
+</div>
+
+<div class="wrap">
+
+  <!-- Search -->
+  <div class="card" id="search-section">
+    <div class="hint-box">
+      <strong><i class="ti ti-info-circle" style="vertical-align:-2px;margin-right:4px"></i>¿Cómo consultar tus notas?</strong>
+      Introduce los dígitos de tu DNI o NIE, <strong>sin letras</strong>. Si tienes NIE, omite también la letra inicial y la final.
+      <div class="hint-examples">
+        <div class="hint-ex"><span>12345678Z</span> → 12345678</div>
+        <div class="hint-ex"><span>Y1234567X</span> → 1234567</div>
+      </div>
+    </div>
+    <label for="id-input">Número de documento (solo dígitos)</label>
+    <div class="search-row">
+      <input type="text" id="id-input" placeholder="Ej: 12345678" inputmode="numeric" autocomplete="off" />
+      <button class="search-btn" onclick="buscar()"><i class="ti ti-search"></i> Consultar</button>
+    </div>
+    <div class="error-msg" id="error-msg"><i class="ti ti-alert-circle"></i> No se encontró ningún alumno. Recuerda introducir solo los dígitos.</div>
+  </div>
+
+  <!-- Result -->
+  <div class="result" id="result-section">
+    <div class="card">
+      <div class="student-header">
+        <div class="avatar" id="avatar">--</div>
+        <div>
+          <div class="student-name" id="student-name"></div>
+          <div class="student-id-text" id="student-id"></div>
+        </div>
+      </div>
+
+      <hr class="divider">
+      <div class="section-label">Notas por componente</div>
+      <div class="comp-grid">
+        <div class="comp-card port">
+          <div class="comp-label">📚 Portfolio</div>
+          <div class="comp-row">
+            <div class="comp-raw" id="raw-m">—</div>
+            <div class="comp-weighted" id="w-m">—</div>
+          </div>
+          <div class="comp-pct">45% del total</div>
+          <div class="min-warn" id="warn-m" style="display:none">⚠ No supera el mínimo exigido</div>
+        </div>
+        <div class="comp-card grp">
+          <div class="comp-label">👥 Trabajos Grupales</div>
+          <div class="comp-row">
+            <div class="comp-raw" id="raw-l">—</div>
+            <div class="comp-weighted" id="w-l">—</div>
+          </div>
+          <div class="comp-pct">30% del total</div>
+          <div class="min-warn" id="warn-l" style="display:none">⚠ No supera el mínimo exigido</div>
+        </div>
+        <div class="comp-card act">
+          <div class="comp-label">📊 Actividades Individuales</div>
+          <div class="comp-row">
+            <div class="comp-raw" id="raw-k">—</div>
+            <div class="comp-weighted" id="w-k">—</div>
+          </div>
+          <div class="comp-pct">20% del total</div>
+          <div class="min-warn" id="warn-k" style="display:none">⚠ No supera el mínimo exigido</div>
+        </div>
+        <div class="comp-card tut">
+          <div class="comp-label">💬 Tutorías</div>
+          <div class="comp-row">
+            <div class="comp-raw" id="w-j">—</div>
+            <div class="comp-weighted" style="font-size:10px;color:#ccc">ponderado</div>
+          </div>
+          <div class="comp-pct">5% del total</div>
+        </div>
+      </div>
+
+      <div class="total-card" id="total-card">
+        <div>
+          <div class="total-label">Nota total</div>
+          <div id="estado-badge"></div>
+        </div>
+        <div class="total-val" id="n-total">—</div>
+      </div>
+
+      <div class="obs-box" id="obs-box">
+        <strong><i class="ti ti-alert-triangle" style="vertical-align:-2px;margin-right:4px"></i>Para poder aprobar la asignatura es necesario:</strong>
+        <ul id="obs-list"></ul>
+      </div>
+
+      <div class="star-box" id="star-box">
+        <div class="star-title">⭐ ¡Enhorabuena!</div>
+        <p>Tu nota refleja el trabajo, la constancia y el compromiso que has demostrado a lo largo de todo el curso. Has sabido integrar los contenidos, participar activamente y entregar un trabajo de gran calidad. ¡Sigue así!</p>
+      </div>
+      <div class="why-box" id="why-box">
+        <div class="why-title"><i class="ti ti-help-circle"></i> ¿Por qué está condicionada tu nota?</div>
+        <ul id="why-list"></ul>
+      </div>
+      <button class="reset-btn" onclick="resetear()"><i class="ti ti-arrow-left"></i> Consultar otro alumno</button>
+    </div>
+
+    <!-- Guide -->
+    <div class="guide">
+      <div class="guide-header">📋 Sistema de evaluación</div>
+
+      <div class="guide-item g1">
+        <div class="guide-badge"><span class="pct">45%</span><span class="lbl">Portfolio</span></div>
+        <div class="guide-body">
+          <h4>📚 Prueba escrita individual</h4>
+          <ul><li>Redacción de un portafolio individual de aprendizaje.</li><li>Mínimo exigido: 5/10 para poder hacer media.</li></ul>
+        </div>
+      </div>
+
+      <div class="guide-item g2">
+        <div class="guide-badge"><span class="pct">30%</span><span class="lbl">Grupal</span></div>
+        <div class="guide-body">
+          <h4>👥 Trabajos grupales</h4>
+          <ul><li>Presentados de forma oral y/o escrita.</li><li>Mínimo exigido: 5/10 para poder hacer media.</li></ul>
+        </div>
+      </div>
+
+      <div class="guide-item g3">
+        <div class="guide-badge"><span class="pct">20%</span><span class="lbl">Individual</span></div>
+        <div class="guide-body">
+          <h4>📊 Participación individual en actividades formativas</h4>
+          <ul><li>Actividades a lo largo del curso.</li><li>Mínimo exigido: 5/10 para poder hacer media.</li></ul>
+        </div>
+      </div>
+
+      <div class="guide-item g4">
+        <div class="guide-badge"><span class="pct">5%</span><span class="lbl">Tutorías</span></div>
+        <div class="guide-body">
+          <h4>💬 Aprovechamiento del sistema de tutorías</h4>
+          <ul>
+            <li>Se calcula a partir del <strong>ratio de asistencia a las sesiones de tutoría</strong>.</li>
+            <li>Las tutorías fueron el espacio para dar feedback personalizado y tutorizar los trabajos y prácticas que se iban desarrollando a lo largo del curso.</li>
+            <li>Se recomienda aprovechar este recurso para plantear dudas e inquietudes sobre los contenidos y la evaluación.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="req-note">
+        <strong>⚠ Requisitos mínimos para aprobar</strong>
+        Es necesario superar de forma independiente los apartados de Portfolio, Trabajos grupales y Actividades individuales con una nota mínima de <strong>5/10 en cada parte</strong>.
+      </div>
+
+      <div class="footer-note">📧 Contacto: <a href="mailto:eduarstiven.ramirez@ufv.es" style="color:#003d6b">eduarstiven.ramirez@ufv.es</a> · Universidad Francisco de Vitoria</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const DATA = [{"nombre":"Castañón de Churruca, María","id":"5444408","J":0.325,"K":1.496,"L":1.509,"M":4.32,"N":7.65,"k_raw":7.48,"l_raw":5.03,"m_raw":9.6,"obs":""},{"nombre":"Colás Carrión, Juan","id":"51155179","J":0.415,"K":1.498,"L":2.885,"M":4.14,"N":8.938,"k_raw":7.49,"l_raw":9.62,"m_raw":9.2,"obs":""},{"nombre":"Fermoso Torres-Muñoz, Inés","id":"2787852","J":0.4,"K":1.496,"L":1.509,"M":3.645,"N":7.05,"k_raw":7.48,"l_raw":5.03,"m_raw":8.1,"obs":""},{"nombre":"Fernández Ruiz, Irene Ana","id":"50564479","J":0.275,"K":1.498,"L":2.79,"M":4.32,"N":8.883,"k_raw":7.49,"l_raw":9.3,"m_raw":9.6,"obs":""},{"nombre":"Frutos Rivas, María de los Ángeles","id":"51760386","J":0.4,"K":1.124,"L":2.885,"M":3.96,"N":8.369,"k_raw":5.62,"l_raw":9.62,"m_raw":8.8,"obs":""},{"nombre":"Galindo González, Laura","id":"51789689","J":0.25,"K":0,"L":2.237,"M":3.96,"N":4.5,"k_raw":null,"l_raw":7.46,"m_raw":8.8,"obs":"Actividades individuales formativas sin superar el mínimo exigido (5/10) — necesario para aprobar"},{"nombre":"García Muñiz Mónica","id":"9849648","J":0.41,"K":1.496,"L":2.79,"M":4.14,"N":8.836,"k_raw":7.48,"l_raw":9.3,"m_raw":9.2,"obs":""},{"nombre":"García Velo Cloe","id":"53995628","J":0.165,"K":1.874,"L":1.509,"M":3.915,"N":7.463,"k_raw":9.37,"l_raw":5.03,"m_raw":8.7,"obs":""},{"nombre":"Garcia-Campal Ramos Sofía María","id":"51788041","J":0.04,"K":0,"L":0,"M":3.195,"N":3.235,"k_raw":null,"l_raw":null,"m_raw":7.1,"obs":"Trabajos grupales sin superar el mínimo exigido (5/10) — necesario para aprobar | Actividades individuales formativas sin superar el mínimo exigido (5/10) — necesario para aprobar"},{"nombre":"Garza Lopez, Tania","id":"N19804205","J":0.415,"K":2,"L":1.747,"M":4.32,"N":8.482,"k_raw":10.0,"l_raw":5.82,"m_raw":9.6,"obs":""},{"nombre":"González Potdevin Isabella","id":"Z0240977","J":0.44,"K":1.248,"L":2.86,"M":4.14,"N":8.688,"k_raw":6.24,"l_raw":9.53,"m_raw":9.2,"obs":""},{"nombre":"Herrán Aguirre, Sofía María","id":"53815393","J":0.29,"K":1.496,"L":2.256,"M":2.25,"N":6.292,"k_raw":7.48,"l_raw":7.52,"m_raw":5.0,"obs":""},{"nombre":"López Flores, Álvaro","id":"78016375","J":0.46,"K":1.122,"L":2.885,"M":3.96,"N":8.427,"k_raw":5.61,"l_raw":9.62,"m_raw":8.8,"obs":""},{"nombre":"López Heredia Delgado, Carmen","id":"55024741","J":0,"K":1.496,"L":0,"M":3.51,"N":4.5,"k_raw":7.48,"l_raw":null,"m_raw":7.8,"obs":"Trabajos grupales sin superar el mínimo exigido (5/10) — necesario para aprobar"},{"nombre":"Madrigal Fernández-Cid, Beatriz","id":"51142227","J":0.46,"K":1.248,"L":2.86,"M":3.78,"N":8.348,"k_raw":6.24,"l_raw":9.53,"m_raw":8.4,"obs":""},{"nombre":"Martín Retuerto, Sara","id":"54368550","J":0.39,"K":1,"L":2.885,"M":3.915,"N":8.19,"k_raw":5.0,"l_raw":9.62,"m_raw":8.7,"obs":""},{"nombre":"Mata Sánchez, Carlota Begoña","id":"51121615","J":0.325,"K":1.622,"L":2.885,"M":4.14,"N":8.972,"k_raw":8.11,"l_raw":9.62,"m_raw":9.2,"obs":""},{"nombre":"Mejía Argueta, Joselyn Paola","id":"Y9884868","J":0.4,"K":1.498,"L":2.86,"M":3.645,"N":8.403,"k_raw":7.49,"l_raw":9.53,"m_raw":8.1,"obs":""},{"nombre":"Merino Martínez, Nerea","id":"5996078","J":0.04,"K":1.248,"L":1.86,"M":0,"N":3.148,"k_raw":6.24,"l_raw":6.2,"m_raw":null,"obs":"Portfolio individual sin superar el mínimo exigido (5/10) — necesario para aprobar"},{"nombre":"Miraglia , Leovanna","id":"YB8153172","J":0.25,"K":0,"L":1.509,"M":4.05,"N":4.5,"k_raw":null,"l_raw":5.03,"m_raw":9.0,"obs":"Actividades individuales formativas sin superar el mínimo exigido (5/10) — necesario para aprobar"},{"nombre":"Placer Escoriaza, Valentina","id":"50361661","J":0.45,"K":1.624,"L":2.86,"M":4.365,"N":9.299,"k_raw":8.12,"l_raw":9.53,"m_raw":9.7,"obs":""},{"nombre":"Quejido Pulido, María","id":"51530155","J":0.25,"K":0,"L":2.237,"M":3.375,"N":4.5,"k_raw":null,"l_raw":7.46,"m_raw":7.5,"obs":"Actividades individuales formativas sin superar el mínimo exigido (5/10) — necesario para aprobar"},{"nombre":"Rivera Ríos, Karol Leslie","id":"N21489622","J":0.045,"K":0,"L":0,"M":0,"N":0.045,"k_raw":null,"l_raw":null,"m_raw":null,"obs":"Portfolio individual sin superar el mínimo exigido (5/10) — necesario para aprobar | Trabajos grupales sin superar el mínimo exigido (5/10) — necesario para aprobar | Actividades individuales formativas sin superar el mínimo exigido (5/10) — necesario para aprobar"},{"nombre":"Rodríguez Lorente María","id":"48229262","J":0.365,"K":1.622,"L":2.678,"M":3.195,"N":7.86,"k_raw":8.11,"l_raw":8.93,"m_raw":7.1,"obs":""},{"nombre":"Stredwick de la Torre Lara","id":"52901814","J":0.25,"K":0.998,"L":2.237,"M":3.465,"N":6.95,"k_raw":4.99,"l_raw":7.46,"m_raw":7.7,"obs":"Actividades individuales formativas sin superar el mínimo exigido (5/10) — necesario para aprobar"},{"nombre":"Verdejo Botella Lucía","id":"54023438","J":0.425,"K":1.372,"L":2.677,"M":4.275,"N":8.749,"k_raw":6.86,"l_raw":8.92,"m_raw":9.5,"obs":""}];
+
+const idx = {};
+DATA.forEach(s => { idx[s.id.replace(/[^0-9]/g,'')] = s; });
+
+document.getElementById('id-input').addEventListener('keydown', e => { if (e.key==='Enter') buscar(); });
+
+function buscar() {
+  const val = document.getElementById('id-input').value.trim().replace(/[^0-9]/g,'');
+  const err = document.getElementById('error-msg');
+  err.style.display = 'none';
+  if (!val) return;
+  const s = idx[val];
+  if (!s) { err.style.display = 'flex'; return; }
+  mostrar(s);
+}
+
+function fmt(v,dec=2) { return v==null ? '—' : parseFloat(v).toFixed(dec); }
+function initials(n) { return n.split(',').map(p=>p.trim()[0]).filter(Boolean).slice(0,2).join('').toUpperCase(); }
+
+function checkMin(raw) { return raw == null || raw < 5; }
+
+function mostrar(s) {
+  document.getElementById('search-section').style.display = 'none';
+  document.getElementById('result-section').style.display = 'block';
+  document.getElementById('avatar').textContent = initials(s.nombre);
+  document.getElementById('student-name').textContent = s.nombre;
+  document.getElementById('student-id').textContent = 'Documento: ' + s.id;
+
+  // Portfolio
+  document.getElementById('raw-m').textContent = fmt(s.m_raw);
+  document.getElementById('w-m').textContent = s.M != null ? fmt(s.M)+' pond.' : '—';
+  document.getElementById('warn-m').style.display = checkMin(s.m_raw) ? 'block' : 'none';
+
+  // Trabajos
+  document.getElementById('raw-l').textContent = fmt(s.l_raw);
+  document.getElementById('w-l').textContent = s.L != null ? fmt(s.L)+' pond.' : '—';
+  document.getElementById('warn-l').style.display = checkMin(s.l_raw) ? 'block' : 'none';
+
+  // Actividades
+  document.getElementById('raw-k').textContent = fmt(s.k_raw);
+  document.getElementById('w-k').textContent = s.K != null ? fmt(s.K)+' pond.' : '—';
+  document.getElementById('warn-k').style.display = checkMin(s.k_raw) ? 'block' : 'none';
+
+  // Tutorías (only weighted)
+  document.getElementById('w-j').textContent = fmt(s.J);
+
+  // Total
+  const r = s.N != null ? parseFloat(s.N) : null;
+  const isFail = r == null || r < 5 || checkMin(s.m_raw) || checkMin(s.l_raw) || checkMin(s.k_raw);
+  document.getElementById('n-total').textContent = r != null ? r.toFixed(2) : '—';
+  document.getElementById('total-card').className = 'total-card' + (isFail ? ' fail' : '');
+  document.getElementById('estado-badge').innerHTML = r == null ? '' : !isFail
+    ? '<span class="badge badge-ok"><i class="ti ti-check"></i> Aprobado</span>'
+    : '<span class="badge badge-warn"><i class="ti ti-x"></i> Suspenso / Condicionado</span>';
+
+  // Observations
+  const obsBox = document.getElementById('obs-box');
+  const obsList = document.getElementById('obs-list');
+  if (s.obs && s.obs.trim()) {
+    obsList.innerHTML = s.obs.split('|').map(o=>`<li>${o.trim()}</li>`).join('');
+    obsBox.style.display = 'block';
+  } else { obsBox.style.display = 'none'; }
+
+  // "Why is my grade this way?" box — shown only when there are obs
+  const whyBox = document.getElementById('why-box');
+  const whyList = document.getElementById('why-list');
+  if (s.obs && s.obs.trim()) {
+    const reasons = [];
+    if (s.m_raw == null || s.m_raw < 5)
+      reasons.push('El <strong>Portfolio individual</strong> no alcanzó el mínimo de 5/10. Es una de las partes obligatorias y debe superarse de forma independiente para poder hacer media con el resto de componentes.');
+    if (s.l_raw == null || s.l_raw < 5)
+      reasons.push('Los <strong>Trabajos grupales</strong> no alcanzaron el mínimo de 5/10. Es una de las partes obligatorias y debe superarse de forma independiente para poder hacer media con el resto de componentes.');
+    if (s.k_raw == null || s.k_raw < 5)
+      reasons.push('Las <strong>Actividades individuales formativas</strong> no alcanzaron el mínimo de 5/10. Es una de las partes obligatorias y debe superarse de forma independiente para poder hacer media con el resto de componentes.');
+    whyList.innerHTML = reasons.map(r=>`<li style="margin-bottom:8px">${r}</li>`).join('');
+    whyBox.style.display = 'block';
+  } else { whyBox.style.display = 'none'; }
+
+  // Star congratulation — note >= 9 and no failed parts
+  const starBox = document.getElementById('star-box');
+  starBox.style.display = (r != null && r >= 9 && !(s.obs && s.obs.trim())) ? 'block' : 'none';
+}
+
+function resetear() {
+  document.getElementById('search-section').style.display = 'block';
+  document.getElementById('result-section').style.display = 'none';
+  document.getElementById('id-input').value = '';
+  document.getElementById('error-msg').style.display = 'none';
+}
+</script>
+</body>
+</html>
